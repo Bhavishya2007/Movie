@@ -1,4 +1,15 @@
-Flask==2.3.3
-pandas==2.0.3
-scikit-learn==1.3.0
-numpy==1.24.3
+# Movie Interest Prediction App - Requirements
+# Install with: pip install -r requirements.txt
+
+# Streamlit for the web app
+streamlit>=1.28.0
+
+# Data manipulation
+pandas>=2.0.0
+
+# Machine Learning
+scikit-learn>=1.3.0
+
+# Visualization
+matplotlib>=3.7.0
+

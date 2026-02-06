@@ -1,64 +1,63 @@
-from flask import Flask, render_template, request, jsonify
+"""
+Movie Interest Prediction App
+"""
+
+import streamlit as st
+import pandas as pd
 import pickle
-import numpy as np
 
-app = Flask(__name__)
+# Page configuration
+st.set_page_config(
+    page_title="Movie Interest Predictor",
+    layout="centered"
+)
 
-# Load the trained model and encoder
-with open('model.pkl', 'rb') as f:
-    model = pickle.load(f)
-
-with open('encoder.pkl', 'rb') as f:
-    encoder = pickle.load(f)
-
-@app.route('/')
-def home():
-    """Render the home page"""
-    return render_template('index.html')
-
-@app.route('/predict', methods=['POST'])
-def predict():
-    """Predict movie interest based on age and gender"""
+def load_model():
+    """Load the trained model"""
     try:
-        data = request.json
-        age = float(data.get('age'))
-        gender = int(data.get('gender'))
-        
-        # Validate input
-        if age < 0 or age > 120:
-            return jsonify({'error': 'Age must be between 0 and 120'}), 400
-        if gender not in [0, 1]:
-            return jsonify({'error': 'Gender must be 0 (Female) or 1 (Male)'}), 400
+        with open('model.pkl', 'rb') as f:
+            model = pickle.load(f)
+        return model
+    except FileNotFoundError:
+        st.error("Model file not found!")
+        return None
+
+def main():
+    """Main function"""
+    
+    # Title
+    st.title("Movie Interest Predictor")
+    
+    # Load model
+    model = load_model()
+    
+    if model is None:
+        return
+    
+    # INPUT
+    st.header("Input")
+    
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        age = st.number_input("Age", min_value=1, max_value=100, value=25)
+    
+    with col2:
+        gender = st.selectbox("Gender", options=[("Male", 1), ("Female", 0)], format_func=lambda x: x[0])
+        gender_value = gender[1]
+    
+    # PREDICT BUTTON
+    if st.button("Predict"):
         
         # Make prediction
-        prediction = model.predict([[age, gender]])
+        input_df = pd.DataFrame([[age, gender_value]], columns=['Age', 'Gender'])
+        prediction = model.predict(input_df)
         predicted_interest = prediction[0]
         
-        # Get prediction probability
-        prediction_proba = model.predict_proba([[age, gender]])
-        confidence = float(np.max(prediction_proba)) * 100
-        
-        return jsonify({
-            'interest': predicted_interest,
-            'confidence': round(confidence, 2),
-            'age': age,
-            'gender': 'Male' if gender == 1 else 'Female'
-        })
-    
-    except ValueError:
-        return jsonify({'error': 'Invalid input values'}), 400
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        # OUTPUT
+        st.header("Output")
+        st.success(f"Predicted Interest: {predicted_interest}")
 
-@app.route('/info')
-def info():
-    """Return model information"""
-    return jsonify({
-        'model': 'Decision Tree Classifier',
-        'features': ['Age', 'Gender'],
-        'classes': list(encoder.classes_),
-        'training_accuracy': float(model.score(np.array([[8, 1], [18, 1], [26, 0]]), ['Animation', 'Action', 'Drama']))
-    })
+if __name__ == "__main__":
+    main()
 
-if __name__ == '__main__':
-    app.run(debug=True, port=5000)
